@@ -26,7 +26,8 @@ def main():
                 by_layer[int(name.split('.')[2])] += size
             if desc['dtype'] == 'U8':
                 mlp_logical += size * 2
-    assert len(by_layer) == 80 and len(set(by_layer.values())) == 1
+    if set(by_layer) != set(range(80)) or len(set(by_layer.values())) != 1:
+        raise ValueError("Expected complete equal-sized storage for layers 0 through 79")
     bank = torch.nn.Parameter(torch.zeros(128, 4))
     shapes = dict(q=(5120, 10240), k=(5120, 1024), v=(5120, 1024), o=(10240, 5120))
     per_branch = {}

@@ -96,7 +96,7 @@ def main():
     probe = torch.randn_like(value).float()/config.hidden_size**.5
     try:
         with torch.no_grad(), network.scaled(0.): off = block(value, **options)[0]
-        assert torch.equal(clean, off)
+        torch.testing.assert_close(off, clean, atol=0, rtol=0)
         with network.scaled(1.): result = block(value, **options)[0]
         milestone('stream_forward_released')
         # Observe OFF after leaving strength context; backward must recover +1.
@@ -106,10 +106,14 @@ def main():
         expected_output = result.detach().clone()
         expected_input, expected_seed = value.grad.clone(), seed.grad.clone()
         expected_gradients = {n:p.grad.clone() for n,p in slider.named_parameters()}
-        assert torch.isfinite(slider.particles.grad).all() and torch.count_nonzero(slider.particles.grad)
-        assert all(torch.isfinite(p.grad).all() for p in slider.parameters())
-        assert all(p.device.type == 'meta' and not p.requires_grad for p in block.parameters())
-        assert store.active_bytes == 0 and CURRENT.get() is None
+        if not torch.count_nonzero(slider.particles.grad):
+            raise ValueError("Empty particle gradient in streamed block")
+        if not all(torch.isfinite(p.grad).all() for p in slider.parameters()):
+            raise ValueError("Nonfinite adapter gradient in streamed block")
+        if any(p.device.type != 'meta' or p.requires_grad for p in block.parameters()):
+            raise ValueError('Streamed base retained resident or trainable parameters')
+        if store.active_bytes or CURRENT.get() is not None:
+            raise ValueError("Streamed block scope remained active after backward")
         handle.close()
         # Same official architecture and bytes, ordinary resident autograd graph,
         # executed after streaming graph release so the two bases never coexist.
@@ -121,11 +125,13 @@ def main():
             resident = functional_call(block.native, dense, (value2,), options2, strict=True)[0]
         (resident.float()*probe).sum().backward()
         milestone('resident_reference_backward')
-        assert torch.equal(resident, expected_output)
-        assert torch.equal(value2.grad, expected_input) and torch.equal(seed2.grad, expected_seed)
+        torch.testing.assert_close(resident, expected_output, atol=0, rtol=0)
+        torch.testing.assert_close(value2.grad, expected_input, atol=0, rtol=0)
+        torch.testing.assert_close(seed2.grad, expected_seed, atol=0, rtol=0)
         for name, parameter in slider.named_parameters():
             torch.testing.assert_close(parameter.grad, expected_gradients[name], atol=1e-6, rtol=1e-5)
-        assert not torch.equal(clean, expected_output)
+        if torch.equal(clean, expected_output):
+            raise ValueError("Trained branch produced no change from the clean block")
         report = dict(schema='ripple-real-block-stream-probe-v1', source=store.identity,
             block_index=block.index, qualification='one complete real local-attention block; not full model or GPU',
             all_real_block_tensors=len(store.entries), exact_block_bytes=store.manifest['total_block_bytes'],

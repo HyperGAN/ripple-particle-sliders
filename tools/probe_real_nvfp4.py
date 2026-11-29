@@ -61,6 +61,16 @@ def digest(tensor):
     return hashlib.sha256(memoryview(tensor.reshape(-1).view(torch.uint8).numpy())).hexdigest()
 
 
+def check_decoder(p, s, g, reference_weight):
+    # Unchanged NVIDIA decoder versus independent implementation, at beginning,
+    # middle and end, and at both model BF16 and high precision probe readouts.
+    for dtype in (torch.float32, torch.bfloat16, torch.float64):
+        for first in (0, p.shape[0]//2, p.shape[0]-8):
+            actual = decode_rows(p[first:first+8], s[first:first+8], g, dtype=dtype)
+            expected = reference_weight(first, first+8, dtype)
+            torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, required=True)
@@ -81,18 +91,12 @@ def main():
         q = reference((last-first, p.shape[1]*2), dtype, p[first:last])
         return q.dequantize(dtype=dtype, scale=s[first:last], double_scale=g, block_sizes={-1: 16})
     checks = {}
-    # Unchanged NVIDIA decoder versus independent implementation, at beginning,
-    # middle and end, and at both model BF16 and high precision probe readouts.
-    for dtype in (torch.float32, torch.bfloat16, torch.float64):
-        for first in (0, p.shape[0]//2, p.shape[0]-8):
-            actual = decode_rows(p[first:first+8], s[first:first+8], g, dtype=dtype)
-            expected = reference_weight(first, first+8, dtype)
-            assert torch.equal(actual, expected), (dtype, first)
+    check_decoder(p, s, g, reference_weight)
     checks['decoder_exact_vs_modelopt_0_46_0'] = True
     x = torch.randn(1, p.shape[1]*2) * .3
     q, qs, qg = reference.quantize(x.clone(), 16, weights_scaling_factor_2=a)
     expected_x = q.dequantize(dtype=x.dtype, scale=qs, double_scale=qg, block_sizes={-1: 16})
-    assert torch.equal(activation_qdq(x, a), expected_x)
+    torch.testing.assert_close(activation_qdq(x, a), expected_x, atol=0, rtol=0)
     checks['w4a4_activation_forward_exact_vs_modelopt'] = True
     probe = torch.randn(1, p.shape[0]) / p.shape[0]**.5
     for label, mode, dtype in [('w4a16', 'w4a16', torch.float32),
@@ -110,7 +114,7 @@ def main():
         if mode == 'w4a4_ste':
             rq, rqs, rqg = reference.quantize(value.detach().clone(), 16, weights_scaling_factor_2=a)
             input_value = rq.dequantize(dtype=dtype, scale=rqs, double_scale=rqg, block_sizes={-1: 16})
-            assert torch.equal(activation_qdq(value, a), input_value)
+            torch.testing.assert_close(activation_qdq(value, a), input_value, atol=0, rtol=0)
         else:
             input_value = value.detach()
         for first in range(0, p.shape[0], 256):
@@ -118,18 +122,20 @@ def main():
             weight = reference_weight(first, last, value.dtype)
             expected_output[:, first:last] = input_value @ weight.T
             expected_grad += probe[:, first:last].to(dtype).float() @ weight.float()
-        assert torch.equal(output, expected_output)
-        assert torch.equal(grad, expected_grad.to(dtype))
-        assert torch.isfinite(grad).all() and torch.count_nonzero(grad)
-        assert not list(module.parameters())
+        torch.testing.assert_close(output, expected_output, atol=0, rtol=0)
+        torch.testing.assert_close(grad, expected_grad.to(dtype), atol=0, rtol=0)
+        if not torch.isfinite(grad).all() or not torch.count_nonzero(grad):
+            raise ValueError("Expected finite nonzero input gradients")
+        if list(module.parameters()):
+            raise ValueError("Packed projection unexpectedly exposes parameters")
         checks[label] = dict(forward_exact_vs_reference=True, input_vjp_exact_vs_reference=True,
             gradient_norm=grad.norm().item(), output_norm=output.norm().item(),
             frozen_packed_buffers=True, dense_weight_retained=False,
             one_cpu_projection_forward_and_vjp_seconds=elapsed)
     small = PackedNVFP4Linear(p[:8], s[:8], g, a, chunk_rows=3, activation='w4a16')
     value = torch.randn(1, small.in_features, dtype=torch.float64, requires_grad=True)
-    assert torch.autograd.gradcheck(small, (value,), fast_mode=True)
-    assert torch.autograd.gradgradcheck(small, (value,), fast_mode=True)
+    torch.autograd.gradcheck(small, (value,), fast_mode=True, raise_exception=True)
+    torch.autograd.gradgradcheck(small, (value,), fast_mode=True, raise_exception=True)
     checks['w4a16_real_rows_first_and_second_order_finite_difference'] = True
     from ripple_particle_sliders.fibo_hndl import HNDLParticleProjection
     bank = torch.nn.Parameter(torch.randn(128, 4))
@@ -143,8 +149,11 @@ def main():
     inputs = torch.randn(1, 1, 16)
     result = module(branch(inputs))
     (result * probe).sum().backward()
-    assert bank.grad is not None and torch.isfinite(bank.grad).all() and torch.count_nonzero(bank.grad)
-    assert torch.equal(saved_host, host.weight) and host.weight.grad is None
+    if bank.grad is None or not torch.isfinite(bank.grad).all() or not torch.count_nonzero(bank.grad):
+        raise ValueError("Expected finite nonzero particle bank gradients")
+    torch.testing.assert_close(host.weight, saved_host, atol=0, rtol=0)
+    if host.weight.grad is not None:
+        raise ValueError("Frozen upstream host accumulated a gradient")
     checks['shared_hndl_particle_bank_through_real_nvfp4_projection'] = dict(
         finite_nonzero_gradient=True, gradient_norm=bank.grad.norm().item(),
         upstream_host='synthetic frozen 16->5120 projection, not full pretrained attention')
@@ -154,11 +163,13 @@ def main():
         off = module(branch(inputs))
         branch.multiplier = -1.
         negative = module(branch(inputs))
-    assert torch.equal(clean, off)
-    assert not torch.equal(result, off) and not torch.equal(result, negative)
+    torch.testing.assert_close(off, clean, atol=0, rtol=0)
+    if torch.equal(result, off) or torch.equal(result, negative):
+        raise ValueError("Positive edit must differ from OFF and negative strength")
     checks['real_projection_with_upstream_shared_branch_strengths'] = dict(
         exact_clean_base_at_zero=True, nonzero_edit=True, signed_strength_difference=True)
-    assert before == {n: digest(t) for n, t in tensors.items()}
+    if before != {n: digest(t) for n, t in tensors.items()}:
+        raise ValueError("Frozen projection tensors changed during qualification")
     peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
     if peak_rss > 2 * 1024**3:
         raise RuntimeError('CPU probe exceeded proposed own 2 GiB peak budget')
