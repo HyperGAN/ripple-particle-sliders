@@ -167,3 +167,5 @@ The additive [native owner API and how-to](backends/ripple-native/README.md)
 preserves this historical package and its defaults. See its
 [measured learning-rate scope](backends/ripple-native/LEARNING-RATES.md)
 before interpreting the provisional garden result.
+
+The native Ripple package provides the core merge command for compatible trained RAWs. See its [installation and inference instructions](backends/ripple-native/README.md).
