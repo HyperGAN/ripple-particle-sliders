@@ -10,6 +10,14 @@ dependencies = ["particle-sliders-core @ git+https://github.com/HyperGAN/particl
 ripple_native = "ripple_native.factory:TRAINING"
 [project.entry-points."particle_sliders.inference_backends"]
 ripple_native = "ripple_native.factory:INFERENCE"
+[project.entry-points."particle_sliders.merge_backends"]
+"ripple-llm" = "ripple_native_public.merge:merge"
+"ripple" = "ripple_native_public.merge:merge"
+"ripple-particle-sliders" = "ripple_native_public.merge:merge"
+
+[project.optional-dependencies]
+merge = ["particle-slider-merging @ git+https://github.com/HyperGAN/particle-sliders.git@84c285b38c56d153fb76cd643bb47346579ae29b#subdirectory=packages/particle-slider-merging"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.setuptools.package-data]

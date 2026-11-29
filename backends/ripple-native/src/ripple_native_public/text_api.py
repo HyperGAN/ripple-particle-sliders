@@ -3,6 +3,7 @@
 Kept outside ripple_native: its recursive native Source identity must not change.
 """
 from copy import deepcopy
+from pathlib import Path
 
 
 def _request(value):
@@ -25,10 +26,15 @@ def _no_images(images):
 
 def _open_original(artifact, *, options, strength, native_request):
     from particle_sliders.inference import open_inference
+    request = dict(operation="render", options=options, strength=strength,
+                   output_type="text", native_request=native_request)
+    if isinstance(artifact, (str, Path)) and Path(artifact).suffix == ".safetensors":
+        from particle_slider_merging.union import is_union
+        if is_union(artifact):
+            from .merge import merge
+            return merge.open_inference(artifact, **request)
     from ripple_native.factory import INFERENCE
-    return open_inference(artifact, options=options, backend=INFERENCE,
-                          operation="render", strength=strength, output_type="text",
-                          native_request=native_request)
+    return open_inference(artifact, backend=INFERENCE, **request)
 
 
 class TextInferenceSession:

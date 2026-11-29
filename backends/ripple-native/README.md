@@ -222,3 +222,13 @@ Exact optimizer-option tuples for comparable future use:
 Both arms used 32 actual updates within the unchanged h128 schedule; `ema_decay:null` and RAW/no EMA are retained. one garden case/raw0..4 text diagnostic; oldOFF0/G012ON3 reused. Automatic override/default fields remain null. No repeated search, first, extra confirmation or new qualification campaign is required to record this scoped comparison.
 
 Evidence: Root adoption SHA256 `093d2e6eb557d7ebb594c257c42e03af429d29f2dd849152479faaf26dea02b5`; measurement SHA256 `9b8a2a5884dd8ae337cb47310c81895ea0d9f2c65a0e3ce79329e7e2070d2e73`. All older outcomes, ties, firsts and interrupted UNKNOWN attempts stay unchanged.
+
+## Merge Ripple native adapters
+
+Install this package with `pip install ".[merge]"`. Create one safetensors file containing the independently routed sources and their signed strengths.
+
+```sh
+particle-slider-merge --model ripple-llm --slider first.pt 0.75 --slider second.pt -0.4 --out merged.safetensors
+```
+
+Pass the result to `ripple_native_public.text_api.open_text_inference` with the same local options as a single source. Fixed token gains and adaptive steering control the whole rack. Historical RAW files require their original installed backend and base. Outer strength zero bypasses the merged effect. This exact representation retains the native parameter banks and uses approximately their combined storage.
