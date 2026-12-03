@@ -25,7 +25,7 @@ class DeclarationTests(unittest.TestCase):
         plan = profile.proposal()
         options = profile.validate_options(plan)
         self.assertEqual(plan['response_shape'], [1,5120])
-        self.assertEqual(options, dict(pg_version='0.11.1', pg_source_profile=profile.PROFILE,
+        self.assertEqual(options, dict(pg_version='0.16.0', pg_source_profile=profile.PROFILE,
                                        penalty_input_domain='continuous'))
         self.assertFalse(plan['training_enabled'])
         self.assertNotIn('torch', sys.modules)
@@ -33,7 +33,7 @@ class DeclarationTests(unittest.TestCase):
     def test_cross_pairs_release_alias_and_unknown_profile_refuse(self):
         for update in [dict(pg_source_profile='release-0.11.0'),
                        dict(penalty_input_domain='auto'), dict(penalty_input_domain='categorical'),
-                       dict(pg_source_profile='source-801ae1e'), dict(pg_version='0.11.1+continuous')]:
+                       dict(pg_source_profile='source-801ae1e'), dict(pg_version='0.16.0+continuous')]:
             with self.subTest(update=update), self.assertRaises(profile.ProfileError):
                 profile.validate_options(dict(profile.proposal(), **update))
 
@@ -100,7 +100,7 @@ class SourceArtifactTests(unittest.TestCase):
                     target.write_bytes(archive.read(name))
 
     def audit(self, pg=None, **kwargs):
-        values = dict(core_version='0.15.2', core_origin=self.origin, pg_version='0.11.1',
+        values = dict(core_version='0.16.0', core_origin=self.origin, pg_version='0.16.0',
                       candidate_wheel=self.wheel)
         values.update(kwargs)
         return profile.audit_files(self.core, pg or self.pg, **values)
@@ -109,7 +109,7 @@ class SourceArtifactTests(unittest.TestCase):
         result = profile.audit_wheel(self.wheel,self.manifest)
         self.assertTrue(result['exact_archive'])
         self.assertTrue(result['source_closure_match'])
-        self.assertEqual(result['metadata_version'],'0.11.1')
+        self.assertEqual(result['metadata_version'],'0.16.0')
         self.assertFalse(result['qualified_for_runtime'])
 
     def test_installed_release_matches_the_continuous_profile(self):
@@ -129,7 +129,7 @@ class SourceArtifactTests(unittest.TestCase):
         self.assertFalse(result['imported_or_executed_engine'])
         self.assertNotIn('torch',sys.modules)
 
-    def test_resolved_bispf_fields_match_without_engine_import(self):
+    def test_resolved_default_fields_match_without_engine_import(self):
         modules = []
         previous_bytecode = sys.dont_write_bytecode
         sys.dont_write_bytecode = True
@@ -143,10 +143,10 @@ class SourceArtifactTests(unittest.TestCase):
                 modules.append(name)
                 spec.loader.exec_module(module)
             released, candidate = [sys.modules[name] for name in modules]
-            for preset in ('bispf_optimized','bispf'):
-                options = dict(batch_size=2,total_steps=4,num_particles=128,z_dim=4)
-                self.assertEqual(released.get_recipe_fields(preset,**options),
-                                 candidate.get_recipe_fields(preset,**options))
+            self.assertEqual(released.DEFAULT_RECIPE, 'unified_v17')
+            options = dict(batch_size=2,total_steps=4,num_particles=128,z_dim=4,ema_decay=None)
+            self.assertEqual(released.get_recipe_fields(**options),
+                             candidate.get_recipe_fields(**options))
             self.assertNotIn('torch',sys.modules)
         finally:
             for name in modules: sys.modules.pop(name,None)
@@ -178,8 +178,8 @@ class SourceArtifactTests(unittest.TestCase):
         old = sys.argv
         try:
             for pg_root, code in [(self.pg,0),(self.snapshot,0)]:
-                distributions={'particle-sliders-core':Distribution(self.core,'0.15.2'),
-                               'particlegan':Distribution(pg_root,'0.11.1')}
+                distributions={'particle-sliders-core':Distribution(self.core,'0.16.0'),
+                               'particlegan':Distribution(pg_root,'0.16.0')}
                 output=io.StringIO()
                 sys.argv=['ripple-continuous-profile-audit','--candidate-wheel',str(self.wheel)]
                 with patch.object(profile.metadata,'distribution',side_effect=distributions.__getitem__), contextlib.redirect_stdout(output):

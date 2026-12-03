@@ -68,6 +68,8 @@ def test_official_ripple_hybrid_perinorm_gated_valres_architecture(width):
 def test_default_width32_shared_update():
     with open_response(product.config(fixture=True, steps=2), rows=ROWS) as s:
         assert s.evaluate(strength=0).shape == (1, 32)
+        assert s.game.recipe.critic_formulation == 'unified_v17'
+        assert s.game.recipe.ema_decay == 0.0
         initial = s.game.backend.particles.detach().clone()
         s.train()
         assert not torch.equal(initial, s.game.backend.particles)

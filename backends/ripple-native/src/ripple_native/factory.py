@@ -1,11 +1,12 @@
-"""Current continuous5120 public lifecycle; optimizer/formula stay in shared095."""
+"""Current continuous5120 public lifecycle; optimizer and formulation come from ParticleGAN."""
 from copy import deepcopy
 from pathlib import Path
 import torch
+from particlegan.recipes import DEFAULT_RECIPE
 from particle_sliders.lifecycle import Binding,Capabilities,SessionConfig,read_packet
 from particle_sliders.response import ResponseBackend,ResponseCapabilities
 from particle_sliders.inference import InferenceBackend,InferenceBinding,native_identity
-from particle_sliders.engine import ConditionalParticleGAN,engine_options,validate_engine_domain
+from particle_sliders.engine import ConditionalParticleGAN,PG_SOURCE_PROFILE,PG_VERSION,engine_options,validate_engine_domain
 from particle_sliders.restoration import _restore_all
 from .contracts import (BACKEND,DEFAULTS,INITIALIZATION_POLICY,PROTOCOL,SOURCE_PROFILE,WEIGHT_POLICY,
     architecture,digest,rate_overrides,validate_options,validate_installed_core)
@@ -15,7 +16,7 @@ from .adapter import Critic
 from .data import teachers
 
 CAP=ResponseCapabilities('routed_particle_gan','text','native_final_AR_token_hidden','continuous_vector',
-    (1,5120),'0.11.1','release-0.11.1',penalty_input_domain='continuous',base_precisions=('nvfp4',),
+    (1,5120),PG_VERSION,PG_SOURCE_PROFILE,penalty_input_domain='continuous',base_precisions=('nvfp4',),
     qualification='New full original packed/native5120 Source; missing component/fullmodel qualification remains explicit')
 TEXT_CAP=Capabilities('routed_particle_gan',render=True,render_outputs=('text',),operations=('response','render'),
     base_precisions=('nvfp4',),qualification='Full original head/AR text Source; no pretrained/quality/LR claim')
@@ -51,7 +52,8 @@ def prepare_training(options,*,construction=None):
         if any(p.device!=device or p.dtype!=torch.float32 for p in native.network.parameters()):raise ValueError('all original trainable Parameters FP32 on one explicit PGdevice required')
         game=ConditionalParticleGAN(native,rows,critic,conditions=conditions,particles=native.network.particles,
             response_domain='continuous_vector',total_steps=options.get('steps',32),batch_size=options.get('batch',2),
-            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),**engine_options(options))
+            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset=DEFAULT_RECIPE,
+            optimizer_dense_profile='recipe',**engine_options(options))
         spec=INFERENCE.specification(native,model_identity=native.model_identity,protocol=PROTOCOL,
             configuration=dict(architecture=architecture(options),source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
                 weight_policy=WEIGHT_POLICY,initialization=receipt.as_dict()))
@@ -64,7 +66,7 @@ def prepare_training(options,*,construction=None):
 
 def validate_inference(options,spec):
     validate_installed_core();config=spec.configuration
-    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact new095 RAW artifact required; no old packet retag/migration')
+    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact PG 0.16.0 RAW artifact required; no old packet retag/migration')
     validate_receipt(config['initialization'],cohort=config['initialization'].get('cohort_id'))
     validate_options(dict(options,**config['architecture']))
 
@@ -89,7 +91,7 @@ INFERENCE=InferenceBackend(BACKEND,TEXT_CAP,prepare_inference,validate_inference
 
 def config(cohort,**options):
     for key,value in dict(ema_decay=None,source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
-        pg_version='0.11.1',pg_source_profile='release-0.11.1',penalty_input_domain='continuous').items():options.setdefault(key,value)
+        pg_version=PG_VERSION,pg_source_profile=PG_SOURCE_PROFILE,penalty_input_domain='continuous').items():options.setdefault(key,value)
     return SessionConfig(BACKEND,cohort,**options)
 
 def open_training(config,*,resume=None,**request):

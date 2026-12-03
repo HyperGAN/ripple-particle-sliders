@@ -81,22 +81,19 @@ and context-window masking. See [streaming details and gates](docs/STREAMING.md)
 
 One complete real block is cached separately for a guarded numerical probe.
 The cache contains original bytes and is excluded from source distributions.
-Full-model and GPU qualification remain pending. The pinned released
-ParticleGAN profile also refuses native flat vectors of width >=170; Ripple's
-5120-dimensional response requires an explicitly qualified continuous profile.
-That restriction is preserved, with no response projection or profile substitution.
+Full-model and GPU qualification remain pending. The native 5120-dimensional response uses the explicit continuous profile.
 The real block's complete backward qualification has not finished: the host guard
 refused or stopped attempts as the preserved memory window disappeared.
 
 An [explicit width-5120 source proposal](docs/CONTINUOUS5120-PROPOSAL.md) now binds
 the shared continuous-domain profile and an exact existing PG source archive.
-Its import-free-of-Torch audit rejects the installed release as a candidate,
-preserves the native vector shape and keeps training disabled. Thirteen separate
-metadata/configuration tests pass; they do not qualify the pending 0.3.0 runtime.
+The metadata audit verifies the installed release and native response shape.
+The optional native owner API has separate runtime admission requirements.
 
 ## Install and inspect
 
-Use Python 3.11–3.14 and a compatible PyTorch installation. Install this local
+Use Python 3.11–3.14 and PyTorch >=2.13,<3. Fresh training uses the stock
+Unified v17 formulation from ParticleGAN 0.16.0 with weight EMA disabled. Install this local
 source and its immutable shared core dependency:
 
 ```bash
@@ -161,10 +158,12 @@ See [PROVENANCE.json](PROVENANCE.json) and [publication scope](PUBLICATION.md).
 This is public source, not a full-model training or native qualification release.
 
 
-## Opt-in native ParticleGAN 0.11.1 backend
+## Opt-in native ParticleGAN 0.16.0 backend
 
 The additive [native owner API and how-to](backends/ripple-native/README.md)
-preserves this historical package and its defaults. See its
+has a separate installation and training profile. For earlier RAW and FULL
+checkpoints, use the [original repository revision](https://github.com/HyperGAN/ripple-particle-sliders/tree/9cd61486f74752ee7ad6d904934e31c6f5b56cfa)
+and the pinned runtime that produced them. See its
 [measured learning-rate scope](backends/ripple-native/LEARNING-RATES.md)
 before interpreting the provisional garden result.
 

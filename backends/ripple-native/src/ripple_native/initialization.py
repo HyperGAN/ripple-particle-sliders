@@ -8,7 +8,9 @@ from pathlib import Path
 
 import torch
 from torch import nn
+from particlegan import init as pg_init
 from particlegan.init import R2Normal, Uniform, KEEP
+from particle_sliders.engine import PG_VERSION
 from particle_sliders.initialization import (
     ComponentInitialization, InitializationReceipt, initialize_fresh_components,
 )
@@ -116,9 +118,9 @@ def validate_receipt(value, *, cohort):
             or value.get("cohort_id") != cohort or value.get("source_identity") != source_identity()
             or value.get("completed_steps") != 0 or value.get("restored_from") is not None
             or value.get("helper_source") != expected_source
-            or value.get("particlegan", {}).get("version") != "0.11.1"
+            or value.get("particlegan", {}).get("version") != PG_VERSION
             or value.get("particlegan", {}).get("initializer_source", {}).get("sha256") !=
-               "3534ff23efa413cdf8b4125b91e0d30671d873b3e2958547d4e744b750454b9b"):
+               file_hash(pg_init.__file__)):
         raise ValueError("initialization receipt differs from this explicit fresh source cohort")
     return receipt
 
@@ -171,7 +173,7 @@ def construction_for(config, packet):
     if packet["schema"] != TRAINING or packet["manifest"]["config"] != config.as_dict():
         raise ValueError("resume requires the exact new-cohort training packet/config")
     game = packet["payload"]["game"]
-    if game["config"].get("pg_version") != "0.11.1":
+    if game["config"].get("pg_version") != PG_VERSION:
         raise ValueError("historical PG packets retain their original source; no migration")
     value = deepcopy(game["config"]["backend"]["fresh_initialization"])
     receipt = validate_receipt(value, cohort=config.cohort)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 name = "ripple-native-candidate"
 version = "0.0.1"
 requires-python = ">=3.11,<3.15"
-dependencies = ["particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@ec1161f5d74481be3540cb0dfa63d0e8f8b54e90#subdirectory=packages/particle-sliders-core", "particlegan==0.11.1", "torch==2.9.1", "transformers==4.57.6", "hndl==0.10.0", "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7"]
+dependencies = ["particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@317e0c1c1a234db5d440ab3fad97f50b62e0a04b#subdirectory=packages/particle-sliders-core", "particlegan==0.16.0", "torch>=2.13,<3", "transformers==4.57.6", "hndl==0.10.0", "hypergan @ git+https://github.com/HyperGAN/HyperGAN.git@5f368a3770cf5bdae0448995c9f76e29af8049f7"]
 [project.entry-points."particle_sliders.response_backends"]
 ripple_native = "ripple_native.factory:TRAINING"
 [project.entry-points."particle_sliders.inference_backends"]
@@ -16,7 +16,7 @@ ripple_native = "ripple_native.factory:INFERENCE"
 "ripple-particle-sliders" = "ripple_native_public.merge:merge"
 
 [project.optional-dependencies]
-merge = ["particle-slider-merging @ git+https://github.com/HyperGAN/particle-sliders.git@84c285b38c56d153fb76cd643bb47346579ae29b#subdirectory=packages/particle-slider-merging"]
+merge = ["particle-slider-merging @ git+https://github.com/HyperGAN/particle-sliders.git@70d98a31177c440e23497ae988e235cc502def20#subdirectory=packages/particle-slider-merging"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
