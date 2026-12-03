@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import torch
 from torch import nn
+from particlegan.recipes import DEFAULT_RECIPE
 
 from .fibo_hndl import HNDLParticleProjection, verified_builder
 from particle_sliders.inference import InferenceBackend, InferenceBinding
@@ -34,7 +35,7 @@ features = silu(features)
 linear(features, 1, name="score")
 '''
 ROOT = Path(__file__).parent
-CORE_COMMIT = 'ec1161f5d74481be3540cb0dfa63d0e8f8b54e90'
+CORE_COMMIT = '317e0c1c1a234db5d440ab3fad97f50b62e0a04b'
 
 
 def _digest(path):
@@ -65,7 +66,7 @@ def _core_sources():
 def _core_install_receipt(lock):
     """Require the approved immutable Git origin, not version-only/wheel aliasing."""
     dist = distribution('particle-sliders-core')
-    if (lock.get('core_commit') != CORE_COMMIT or lock.get('core_version') != '0.15.2'
+    if (lock.get('core_commit') != CORE_COMMIT or lock.get('core_version') != '0.16.0'
             or dist.version != lock['core_version']):
         raise ValueError('Ripple v1 requires its exact approved core version/source identity')
     try:
@@ -402,7 +403,8 @@ def prepare(options, *, rows=None):
         game = ConditionalParticleGAN(native, prepared, critic, conditions=conditions,
             particles=native.particles, response_domain='continuous_vector',
             batch_size=options.get('batch', 2), total_steps=options.get('steps', 4),
-            seed=options.get('seed', 7), recipe_overrides=rates, **engine_options(options))
+            seed=options.get('seed', 7), recipe_overrides=rates, preset=DEFAULT_RECIPE,
+            optimizer_dense_profile='recipe', **engine_options(options))
         native_options = {k: options[k] for k in ('fixture', 'seed', 'fixture_width') if k in options}
         spec = INFERENCE.specification(native, model_identity=native.model_identity,
                                       protocol=PROTOCOL, configuration=native_options)

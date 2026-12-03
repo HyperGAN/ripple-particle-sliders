@@ -1,6 +1,6 @@
 # Ripple native owner API
 
-This opt-in subproject exposes the captured `ripple_native` backend for the full original Ripple-65B Preview NVFP4 revision. It leaves the repository's historical `ripple_particle_sliders` package, commands, defaults and cohorts unchanged. Use a separate environment: this profile requires Transformers 4.57.6, whereas the historical root package pins a different stack.
+This opt-in subproject exposes the captured `ripple_native` backend for the full original Ripple-65B Preview NVFP4 revision. The root `ripple_particle_sliders` package owns the bounded software fixtures. Use a separate environment: this profile requires Transformers 4.57.6, whereas the historical root package pins a different stack.
 
 The backend retains all 80 blocks, all 320 Q/K/V/O adapter branches, rank/alpha 8, 128×4 particles, full 5120-wide responses, chunk256 and the original W4A4 activation identity-STE / BF16 reference GEMM path. This is not native FP4 TensorCore arithmetic. Frozen model/cache files and tokenizer assets are not distributed here. Source exposure and the retained small software observations do not qualify a future installed wheel, every full native workload, or output quality.
 
@@ -12,10 +12,12 @@ From this repository checkout, in an isolated compatible environment:
 python -m pip install ./backends/ripple-native
 ```
 
-This subproject pins ParticleGAN 0.11.1 and core 0.15.2 at
-`ec1161f5d74481be3540cb0dfa63d0e8f8b54e90`. Its source lock checks the
-installed core and the product-owned HNDL binding. Use the original
-repository revision and pins to read earlier cohort files.
+This subproject pins ParticleGAN 0.16.0 and core 0.16.0 at
+`317e0c1c1a234db5d440ab3fad97f50b62e0a04b`. Its source lock checks the
+installed core and the product-owned HNDL binding. Fresh training uses Unified
+v17 with weight EMA disabled. PyTorch >=2.13,<3 is required. Use the
+[original repository revision](https://github.com/HyperGAN/ripple-particle-sliders/tree/9cd61486f74752ee7ad6d904934e31c6f5b56cfa/backends/ripple-native)
+and its pins to read earlier cohort files.
 
 ## Supply authenticated offline inputs and a real owner
 
