@@ -9,20 +9,23 @@ from particle_sliders.inference import InferenceBackend,InferenceBinding,native_
 from particle_sliders.engine import ConditionalParticleGAN,PG_SOURCE_PROFILE,PG_VERSION,engine_options,validate_engine_domain
 from particle_sliders.restoration import _restore_all
 from .contracts import (BACKEND,DEFAULTS,INITIALIZATION_POLICY,PROTOCOL,SOURCE_PROFILE,WEIGHT_POLICY,
-    architecture,digest,rate_overrides,validate_options,validate_installed_core)
+    PAIRED,PAIRED_INIT,profile_options,architecture,digest,rate_overrides,validate_options,validate_installed_core)
 from .initialization import Construction,construction_for,initialize_owned,validate_receipt
 from .native import NativeRuntime,NativeResponse
 from .adapter import Critic
 from .data import teachers
 
-CAP=ResponseCapabilities('routed_particle_gan','text','native_final_AR_token_hidden','continuous_vector',
-    (1,5120),PG_VERSION,PG_SOURCE_PROFILE,penalty_input_domain='continuous',base_precisions=('nvfp4',),
-    qualification='New full original packed/native5120 Source; missing component/fullmodel qualification remains explicit')
+def capabilities(options):
+    return ResponseCapabilities('routed_particle_gan','text','native_final_AR_token_hidden','continuous_vector',
+        (1,5120),*profile_options(options)[2:],penalty_input_domain='continuous',base_precisions=('nvfp4',),
+        qualification='Full packed native response; pretrained execution and quality unqualified')
+
+CAP=capabilities({})
 TEXT_CAP=Capabilities('routed_particle_gan',render=True,render_outputs=('text',),operations=('response','render'),
     base_precisions=('nvfp4',),qualification='Full original head/AR text Source; no pretrained/quality/LR claim')
 
 def validate_training(options):
-    validate_options(options,training=True);validate_installed_core()
+    validate_options(options,training=True);validate_installed_core(options.get('source_profile') == PAIRED)
     validate_engine_domain((1,5120),response_domain='continuous_vector',**engine_options(options))
 
 def preflight(options,request,staged):
@@ -34,6 +37,7 @@ def load_runtime(options):return NativeRuntime(options)
 
 def prepare_training(options,*,construction=None):
     validate_training(options)
+    paired = options.get("source_profile") == PAIRED
     if not isinstance(construction,Construction)or construction.options_sha256!=digest(options):raise ValueError('explicit fresh/resume intent required')
     device=torch.device(options['device']);devices=[]if device.type=='cpu'else[device.index]
     runtime=native=None
@@ -41,21 +45,28 @@ def prepare_training(options,*,construction=None):
         with torch.random.fork_rng(devices=devices):
             from particle_sliders.field_critic import seed_initialization_rng
             seed_initialization_rng(options.get('seed',7),devices)
-            runtime=load_runtime(options);native=NativeResponse(runtime)
+            runtime=load_runtime(options);native=NativeResponse(runtime,paired=paired)
         rows,conditions=teachers(native,options,construction)
-        if conditions.shape!=(len(rows),5124):raise ValueError('full frozen native5120+four literal condition coordinates required')
+        if not paired and conditions.shape!=(len(rows),5124):raise ValueError('full frozen native5120+four literal condition coordinates required')
         with torch.random.fork_rng(devices=devices):
             seed_initialization_rng(options.get('seed',7),devices)
-            critic=Critic(5120,5124).float().to(device)
+            if paired:
+                from particle_sliders.anima_v2 import PairedFormCritic
+                from particle_sliders.anima_v2_game import AnimaV2Game
+                critic = PairedFormCritic(5120).to(device)
+                engine = AnimaV2Game
+            else:
+                critic = Critic(5120,5124).float().to(device)
+                engine = ConditionalParticleGAN
             receipt=initialize_owned(native.slider,critic,construction,options)
             native.fresh_initialization=receipt.as_dict()
         if any(p.device!=device or p.dtype!=torch.float32 for p in native.network.parameters()):raise ValueError('all original trainable Parameters FP32 on one explicit PGdevice required')
-        game=ConditionalParticleGAN(native,rows,critic,conditions=conditions,particles=native.network.particles,
+        game=engine(native,rows,critic,conditions=conditions,particles=native.network.particles,
             response_domain='continuous_vector',total_steps=options.get('steps',32),batch_size=options.get('batch',2),
             seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset=DEFAULT_RECIPE,
             optimizer_dense_profile='recipe',**engine_options(options))
         spec=INFERENCE.specification(native,model_identity=native.model_identity,protocol=PROTOCOL,
-            configuration=dict(architecture=architecture(options),source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
+            configuration=dict(architecture=architecture(options),source_profile=options["source_profile"],initialization_policy=options["initialization_policy"],
                 weight_policy=WEIGHT_POLICY,initialization=receipt.as_dict()))
         def response(*,index,split,strength,seed):
             del seed
@@ -65,8 +76,10 @@ def prepare_training(options,*,construction=None):
     except BaseException as primary:_restore_all([native.close]if native is not None else[runtime.close]if runtime is not None else[],primary=primary);raise
 
 def validate_inference(options,spec):
-    validate_installed_core();config=spec.configuration
-    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact PG 0.16.0 RAW artifact required; no old packet retag/migration')
+    config=spec.configuration
+    profile, init_policy, _, pg_profile = profile_options(config["architecture"])
+    validate_installed_core(profile == PAIRED)
+    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(profile,init_policy,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact PG 0.16.0 RAW artifact required; no old packet retag/migration')
     validate_receipt(config['initialization'],cohort=config['initialization'].get('cohort_id'))
     validate_options(dict(options,**config['architecture']))
 
@@ -78,7 +91,7 @@ def preflight_inference(options,request,spec):
 def prepare_inference(options,spec):
     validate_inference(options,spec);runtime=load_runtime(dict(options,**spec.configuration['architecture']));native=None
     try:
-        native=NativeResponse(runtime);native.fresh_initialization=spec.configuration['initialization']
+        native=NativeResponse(runtime,paired=spec.configuration['source_profile'] == PAIRED);native.fresh_initialization=spec.configuration['initialization']
         def render(**request):
             from .finished_text import generate
             return generate(native,**request)
@@ -86,12 +99,15 @@ def prepare_inference(options,spec):
             native.close,response=native.response,render=render)
     except BaseException as primary:_restore_all([native.close if native is not None else runtime.close],primary=primary);raise
 
-TRAINING=ResponseBackend(BACKEND,CAP,prepare_training,validate_training,preflight=preflight)
+TRAINING=ResponseBackend(BACKEND,CAP,prepare_training,validate_training,configure_capabilities=capabilities,preflight=preflight)
 INFERENCE=InferenceBackend(BACKEND,TEXT_CAP,prepare_inference,validate_inference,preflight=preflight_inference)
 
 def config(cohort,**options):
-    for key,value in dict(ema_decay=None,source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
-        pg_version=PG_VERSION,pg_source_profile=PG_SOURCE_PROFILE,penalty_input_domain='continuous').items():options.setdefault(key,value)
+    options.setdefault("source_profile", PAIRED)
+    profile, init_policy, version, pg_profile = profile_options(options)
+    for key, value in dict(ema_decay=None, initialization_policy=init_policy, pg_version=version,
+                           pg_source_profile=pg_profile, penalty_input_domain="continuous").items():
+        options.setdefault(key, value)
     return SessionConfig(BACKEND,cohort,**options)
 
 def open_training(config,*,resume=None,**request):

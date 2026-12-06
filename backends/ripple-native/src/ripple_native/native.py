@@ -68,20 +68,22 @@ class _Host(nn.Module):
 
 class NativeResponse(ARLastHiddenResponseAdapter):
     family='ripple_native_full_native_last_hidden5120'
-    def __init__(self,runtime):
-        self.runtime=runtime;self.slider=Slider(runtime.model,device=runtime.device)
+    def __init__(self,runtime,*,paired=False):
+        self.paired = paired
+        self.runtime=runtime;self.slider=Slider(runtime.model,device=runtime.device,paired=paired)
         self.fresh_initialization=None;self.teacher_cache=None;self._native_closed=False
         try:
             super().__init__(_Host(runtime.model),self.slider,model_identity=deepcopy(runtime.identity),
-                checkpoint_modules=tuple(runtime.model.layers),pg_source_profile=PG_SOURCE_PROFILE,penalty_input_domain='continuous')
+                checkpoint_modules=tuple(runtime.model.layers),pg_source_profile=('release-0.16.2' if paired else PG_SOURCE_PROFILE),penalty_input_domain='continuous')
         except BaseException as primary:_restore_all([self.slider.close,runtime.close],primary=primary);raise
     def _hidden(self,ids):return self.runtime.hidden(ids)[:,-1]
     def response(self,*,ids,strength=1.,seed=0):
         del seed
         with torch.no_grad():return self._response(tuple(ids),scale=strength).detach().clone()
     def metadata(self):
-        from .contracts import SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY
-        return dict(super().metadata(),source_profile=SOURCE_PROFILE,initialization_policy=INITIALIZATION_POLICY,
+        from .contracts import SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY,PAIRED,PAIRED_INIT
+        return dict(super().metadata(),source_profile=PAIRED if self.paired else SOURCE_PROFILE,
+            initialization_policy=PAIRED_INIT if self.paired else INITIALIZATION_POLICY,
             weight_policy=WEIGHT_POLICY,fresh_initialization=self.fresh_initialization,teacher_cache=self.teacher_cache,
             native_full_width=5120,numerical_profile=self.runtime.identity['numerical_profile'])
     def close(self):

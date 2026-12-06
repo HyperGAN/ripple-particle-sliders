@@ -2,6 +2,9 @@
 from pathlib import Path
 import hashlib,json,math
 from particle_sliders.engine import PG_SOURCE_PROFILE, PG_VERSION
+PAIRED_CORE='8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03'
+PAIRED='anima-2b-v2'
+PAIRED_INIT='anima-fresh-downQR-sqrt5-bankR2std1-otherKEEP-v1'
 CORE_REVISION='317e0c1c1a234db5d440ab3fad97f50b62e0a04b'
 BACKEND='ripple_native'
 SOURCE_PROFILE='ripple-native5120-NVFP4-STE-continuous-engine-hndl-pg0160-v1'
@@ -14,7 +17,16 @@ DEFAULTS=dict(rank=8,alpha=8.,particles=128,particle_dim=4,response_width=5120,c
 
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 def file_hash(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-def architecture(options):return {k:options.get(k,v)for k,v in DEFAULTS.items()}
+def architecture(options):
+    paired = options.get("formulation", options.get("source_profile")) == PAIRED
+    defaults = dict(DEFAULTS, formulation=PAIRED, rank=16, particles=256) if paired else DEFAULTS
+    return {key: options.get(key, value) for key, value in defaults.items()}
+
+def profile_options(options):
+    if architecture(options).get("formulation") == PAIRED:
+        return PAIRED, PAIRED_INIT, "0.16.2", "release-0.16.2"
+    return SOURCE_PROFILE, INITIALIZATION_POLICY, "0.16.0", "release-0.16.0"
+
 def rate_overrides(options):
     values={k:options[k]for k in('lr','d_lr_mult','prior_lr_mult')if k in options}
     if any(type(v)not in(int,float)or not math.isfinite(v)or v<=0 for v in values.values()):raise ValueError('finite positive non-Boolean common rates required')
@@ -22,17 +34,19 @@ def rate_overrides(options):
 
 def validate_profile(options):
     if 'ema_decay'not in options or options['ema_decay']is not None or options.get('ema')is not None:raise ValueError('explicit ema_decay=None; all weight EMA refused before allocation')
-    if(options.get('source_profile'),options.get('initialization_policy'),options.get('pg_version'),options.get('pg_source_profile'),options.get('penalty_input_domain'))!=(SOURCE_PROFILE,INITIALIZATION_POLICY,PG_VERSION,PG_SOURCE_PROFILE,'continuous'):
-        raise ValueError('explicit PG 0.16.0/native5120/continuous initialization profile required')
+    if(options.get('source_profile'),options.get('initialization_policy'),options.get('pg_version'),options.get('pg_source_profile'),options.get('penalty_input_domain'))!=(*profile_options(options),'continuous'):
+        raise ValueError('explicit matching native source, initialization and continuous PG profile required')
     rate_overrides(options)
 
 def validate_options(options,*,training=False):
-    allowed=set(DEFAULTS)|{'cache_dir','cache_manifest_sha256','device'}
+    allowed=set(DEFAULTS)|{'formulation','cache_dir','cache_manifest_sha256','device'}
     if training:allowed|={'training_file','teacher_cache','steps','batch','seed','ema_decay','source_profile','initialization_policy','pg_version','pg_source_profile','penalty_input_domain','lr','d_lr_mult','prior_lr_mult'}
     if training:validate_profile(options)
+    if options.get("formulation") not in (None, PAIRED):
+        raise ValueError("Unknown native training formulation")
     if set(options)-allowed:raise ValueError('unknown Ripple native option; no projection/precision/backend fallback')
     a=architecture(options)
-    if a!=DEFAULTS or any(type(a[k])is not int for k in('rank','particles','particle_dim','response_width','chunk_rows')):raise ValueError('preserve full original architecture/rank8/128x4/chunk256/W4A4-STE')
+    if a!=(dict(DEFAULTS,formulation=PAIRED,rank=16,particles=256) if a.get('formulation')==PAIRED else DEFAULTS) or any(type(a[k])is not int for k in('rank','particles','particle_dim','response_width','chunk_rows')):raise ValueError('native projection, response, chunk and activation geometry must match the selected source profile')
     if options.get('device')not in('cpu','cuda:0','cuda:1'):raise ValueError('explicit single execution device required')
     from .ownership import require_owner
     require_owner(options['device'])
@@ -46,7 +60,19 @@ def validate_options(options,*,training=False):
         if not isinstance(options.get('training_file'),str)or not Path(options['training_file']).is_file():raise ValueError('matched local complete token rows required')
         if not isinstance(options.get('teacher_cache'),str)or not Path(options['teacher_cache']).is_absolute():raise ValueError('explicit durable teacher cache required')
 
-def validate_installed_core():
+def validate_installed_core(paired=False):
+    if paired:
+        from importlib import metadata
+        from particle_sliders import anima_v2
+        if metadata.version("transformers") != "4.57.6" or metadata.version("particlegan") != "0.16.2":
+            raise ValueError("Ripple Anima V2 requires Transformers 4.57.6 and ParticleGAN 0.16.2")
+        root = Path(anima_v2.__file__).parent
+        lock = json.loads(Path(__file__).with_name("paired_core.json").read_text())
+        if lock["commit"] != PAIRED_CORE or any(file_hash(root / name) != expected
+                                                for name, expected in lock["modules"].items()):
+            raise ValueError("Anima V2 core contents differ from the pinned release")
+        return
+
     from importlib import metadata
     lock=json.loads(Path(__file__).with_name('current_core.json').read_text());d=metadata.distribution('particle-sliders-core')
     if d.version!=lock['version']or lock['commit']!=CORE_REVISION:raise ValueError('exact current core 0.16.0 source required')

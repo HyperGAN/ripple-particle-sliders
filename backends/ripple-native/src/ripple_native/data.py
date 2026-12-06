@@ -47,4 +47,7 @@ def teachers(native,options,construction):
         finally:
             if temporary.exists():temporary.unlink()
     native.teacher_cache=record(path)
+    if native.paired:
+        from particle_sliders.anima_v2 import pair_condition
+        return prepared, pair_condition(torch.cat([r.target for r in prepared]), torch.cat([r.neutral for r in prepared]))
     return prepared,audio_conditions(prepared)
