@@ -24,13 +24,19 @@ def targets(model):
     return result
 
 class Slider(nn.Module):
-    def __init__(self,model,*,device):
-        super().__init__();native=targets(model);builder,identity=verified_builder()
-        self.particles=nn.Parameter(torch.randn(128,4,device=device,dtype=torch.float32))
+    def __init__(self,model,*,device,paired=False):
+        super().__init__();native=targets(model)
+        if paired:
+            from particle_sliders.anima_v2 import Cycle28Projection, shared_particles
+            self.particles = shared_particles(device=device)
+        else:
+            builder,identity=verified_builder()
+            self.particles=nn.Parameter(torch.randn(128,4,device=device,dtype=torch.float32))
         self.adapters=nn.ModuleDict();self._hosts=[];self.closed=False
         # Construct every graph before mutating any original forward.
         for n,(name,module)in enumerate(native.items()):
-            a=HNDLParticleProjection(name,module,self.particles,8,8,builder=builder,identity=identity,attach=False)
+            a = (Cycle28Projection(name, module, self.particles, attach=False) if paired else
+                 HNDLParticleProjection(name,module,self.particles,8,8,builder=builder,identity=identity,attach=False))
             self.adapters[str(n)]=a.float().to(device)
         try:
             for module,a in zip(native.values(),self.adapters.values()):

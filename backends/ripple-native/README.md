@@ -2,7 +2,9 @@
 
 This opt-in subproject exposes the captured `ripple_native` backend for the full original Ripple-65B Preview NVFP4 revision. The root `ripple_particle_sliders` package owns the bounded software fixtures. Use a separate environment: this profile requires Transformers 4.57.6, whereas the historical root package pins a different stack.
 
-The backend retains all 80 blocks, all 320 Q/K/V/O adapter branches, rank/alpha 8, 128×4 particles, full 5120-wide responses, chunk256 and the original W4A4 activation identity-STE / BF16 reference GEMM path. This is not native FP4 TensorCore arithmetic. Frozen model/cache files and tokenizer assets are not distributed here. Source exposure and the retained small software observations do not qualify a future installed wheel, every full native workload, or output quality.
+Fresh native jobs use the Anima V2 paired recipe on all 320 Q/K/V/O projections across 80 blocks. The generator has rank 16, alpha 8, branch width 96 and one shared 256 × 4 particle cloud. For each matched last-token response, the shared width-128, spectrally normalized critic compares the generated and teacher responses against the same neutral. The stock ParticleGAN 0.16.2 game uses Unified v17, common noise σ = 0.15, response scale 1 and RAW weights. The original 5120-wide response, chunk256 and W4A4 activation identity-STE/BF16 reference GEMM still define the native host.
+
+A reduced CPU software fixture exercises all 320 target attachments, trains for two updates and replays RAW exactly. The fixture uses random FP32 decoder weights and a synthetic 5120-wide readout. Full pretrained NVFP4 training still requires the original authenticated tensor and tokenizer cache. The prior 128 × 4 cohorts and packets have [their original source and dependency pins](https://github.com/HyperGAN/ripple-particle-sliders/tree/75d9397ee507a63534225f3ec365cd225891c899).
 
 ## Install the separate profile
 
