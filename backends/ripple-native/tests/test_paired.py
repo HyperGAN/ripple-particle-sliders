@@ -52,11 +52,16 @@ def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch):
         assert len(native.slider.adapters) == 320 and native.network.particles.shape == (256, 4)
         assert session.game.signature["pg_version"] == "0.16.2"
         assert native.fresh_initialization["formulation"] == "anima-2b-v2"
+        session.train(stop_after=1)
+        full = session.checkpoint()
         session.train()
         trained = native.response(ids=[1, 2], strength=1.)
         off = native.response(ids=[1, 2], strength=0.)
         assert torch.isfinite(trained).all() and not torch.equal(trained, off)
         raw = session.export_inference(selection="raw")
+    with factory.open_training(cfg, resume=full) as resumed:
+        resumed.train()
+        assert torch.equal(trained, resumed.game.backend.response(ids=[1, 2], strength=1.))
     with open_inference(raw, backend=factory.INFERENCE, options=local, operation="response") as restored:
         assert torch.equal(restored.response(ids=[1, 2]), trained)
         assert torch.equal(restored.response(ids=[1, 2], strength=0.), off)
