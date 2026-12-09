@@ -2,7 +2,7 @@
 
 This opt-in subproject exposes the captured `ripple_native` backend for the full original Ripple-65B Preview NVFP4 revision. The root `ripple_particle_sliders` package owns the bounded software fixtures. Use a separate environment: this profile requires Transformers 4.57.6, whereas the historical root package pins a different stack.
 
-Fresh native jobs use the Anima V2 paired recipe on all 320 Q/K/V/O projections across 80 blocks. The generator has rank 16, alpha 8, branch width 96 and one shared 256 × 4 particle cloud. For each matched last-token response, the shared width-128, spectrally normalized critic compares the generated and teacher responses against the same neutral. The stock ParticleGAN 0.16.2 game uses Unified v17, common noise σ = 0.15, response scale 1 and RAW weights. The original 5120-wide response, chunk256 and W4A4 activation identity-STE/BF16 reference GEMM still define the native host.
+Fresh native jobs use the Anima V2 paired recipe on all 320 Q/K/V/O projections across 80 blocks. The generator has rank 16, alpha 8, branch width 96 and one shared 256 × 4 particle cloud. For each matched last-token response, the shared width-128, spectrally normalized critic compares the generated and teacher responses against the same neutral. The stock ParticleGAN 0.17.0 game uses Unified v17, common noise σ = 0.15, response scale 1 and RAW weights. The original 5120-wide response, chunk256 and W4A4 activation identity-STE/BF16 reference GEMM still define the native host.
 
 A reduced CPU software fixture exercises all 320 target attachments, trains for two updates and replays RAW exactly. The fixture uses random FP32 decoder weights and a synthetic 5120-wide readout. Full pretrained NVFP4 training still requires the original authenticated tensor and tokenizer cache. The prior 128 × 4 cohorts and packets have [their original source and dependency pins](https://github.com/HyperGAN/ripple-particle-sliders/tree/75d9397ee507a63534225f3ec365cd225891c899).
 
@@ -14,12 +14,11 @@ From this repository checkout, in an isolated compatible environment:
 python -m pip install ./backends/ripple-native
 ```
 
-This subproject pins ParticleGAN 0.16.0 and core 0.16.0 at
-`317e0c1c1a234db5d440ab3fad97f50b62e0a04b`. Its source lock checks the
-installed core and the product-owned HNDL binding. Fresh training uses Unified
-v17 with weight EMA disabled. PyTorch >=2.13,<3 is required. Use the
-[original repository revision](https://github.com/HyperGAN/ripple-particle-sliders/tree/9cd61486f74752ee7ad6d904934e31c6f5b56cfa/backends/ripple-native)
-and its pins to read earlier cohort files.
+This subproject pins ParticleGAN 0.17.0, Transformers 4.57.6 and the shared
+core commit. It checks the core source bytes and uses Unified v17 with weight
+EMA disabled. PyTorch >=2.13,<3 is required. Open source-bound FULL and RAW
+files with the revision and pins that produced them.
+[ParticleGAN 0.16.2 paired runtime](https://github.com/HyperGAN/ripple-particle-sliders/tree/a92cfbf9202b056f461a79df735e628f7f5bfcbd/backends/ripple-native)
 
 ## Supply authenticated offline inputs and a real owner
 

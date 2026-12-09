@@ -50,7 +50,7 @@ def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch):
     with factory.open_training(cfg) as session:
         native = session.game.backend
         assert len(native.slider.adapters) == 320 and native.network.particles.shape == (256, 4)
-        assert session.game.signature["pg_version"] == "0.16.2"
+        assert session.game.signature["pg_version"] == "0.17.0"
         assert native.fresh_initialization["formulation"] == "anima-2b-v2"
         session.train(stop_after=1)
         full = session.checkpoint()
