@@ -7,7 +7,7 @@ from torch import nn
 from particle_sliders.audio import ARLastHiddenResponseAdapter
 from particle_sliders.engine import PG_SOURCE_PROFILE
 from particle_sliders.restoration import _restore_all
-from .contracts import MODEL,REVISION,DEFAULTS,file_hash
+from .contracts import MODEL, PAIRED_PG_SOURCE_PROFILE, REVISION, DEFAULTS, file_hash
 from .ownership import require_owner
 from .streaming import FileTensorStore,StreamingModel
 from .vendor.configuration_ricursive import RicursiveConfig
@@ -74,7 +74,7 @@ class NativeResponse(ARLastHiddenResponseAdapter):
         self.fresh_initialization=None;self.teacher_cache=None;self._native_closed=False
         try:
             super().__init__(_Host(runtime.model),self.slider,model_identity=deepcopy(runtime.identity),
-                checkpoint_modules=tuple(runtime.model.layers),pg_source_profile=('release-0.16.2' if paired else PG_SOURCE_PROFILE),penalty_input_domain='continuous')
+                checkpoint_modules=tuple(runtime.model.layers),pg_source_profile=(PAIRED_PG_SOURCE_PROFILE if paired else PG_SOURCE_PROFILE),penalty_input_domain='continuous')
         except BaseException as primary:_restore_all([self.slider.close,runtime.close],primary=primary);raise
     def _hidden(self,ids):return self.runtime.hidden(ids)[:,-1]
     def response(self,*,ids,strength=1.,seed=0):

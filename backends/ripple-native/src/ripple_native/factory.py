@@ -2,7 +2,6 @@
 from copy import deepcopy
 from pathlib import Path
 import torch
-from particlegan.recipes import DEFAULT_RECIPE
 from particle_sliders.lifecycle import Binding,Capabilities,SessionConfig,read_packet
 from particle_sliders.response import ResponseBackend,ResponseCapabilities
 from particle_sliders.inference import InferenceBackend,InferenceBinding,native_identity
@@ -63,7 +62,7 @@ def prepare_training(options,*,construction=None):
         if any(p.device!=device or p.dtype!=torch.float32 for p in native.network.parameters()):raise ValueError('all original trainable Parameters FP32 on one explicit PGdevice required')
         game=engine(native,rows,critic,conditions=conditions,particles=native.network.particles,
             response_domain='continuous_vector',total_steps=options.get('steps',32),batch_size=options.get('batch',2),
-            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset=DEFAULT_RECIPE,
+            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset="unified_v17",
             optimizer_dense_profile='recipe',**engine_options(options))
         spec=INFERENCE.specification(native,model_identity=native.model_identity,protocol=PROTOCOL,
             configuration=dict(architecture=architecture(options),source_profile=options["source_profile"],initialization_policy=options["initialization_policy"],
@@ -79,7 +78,7 @@ def validate_inference(options,spec):
     config=spec.configuration
     profile, init_policy, _, pg_profile = profile_options(config["architecture"])
     validate_installed_core(profile == PAIRED)
-    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(profile,init_policy,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact PG 0.16.0 RAW artifact required; no old packet retag/migration')
+    if set(config)!={'architecture','source_profile','initialization_policy','weight_policy','initialization'}or(config['source_profile'],config['initialization_policy'],config['weight_policy'])!=(profile,init_policy,WEIGHT_POLICY)or spec.identity['protocol']!=PROTOCOL:raise ValueError('exact source-bound RAW artifact required; no old packet retag/migration')
     validate_receipt(config['initialization'],cohort=config['initialization'].get('cohort_id'))
     validate_options(dict(options,**config['architecture']))
 

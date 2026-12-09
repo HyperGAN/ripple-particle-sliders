@@ -161,7 +161,7 @@ See [PROVENANCE.json](PROVENANCE.json) and [publication scope](PUBLICATION.md).
 This is public source, not a full-model training or native qualification release.
 
 
-## Opt-in native ParticleGAN 0.16.0 backend
+## Opt-in native ParticleGAN 0.17.0 backend
 
 The additive [native owner API and how-to](backends/ripple-native/README.md)
 has a separate installation and training profile. For earlier RAW and FULL
