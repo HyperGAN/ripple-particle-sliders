@@ -39,3 +39,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 ripple_particle_sliders = ["*.hndl", "fibo_hndl_010_sources.json", "sources.lock.json", "vendor/config.json", "vendor/LICENSE", "profiles/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "tests-light"]
