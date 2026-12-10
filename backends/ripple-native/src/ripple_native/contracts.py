@@ -2,11 +2,16 @@
 from pathlib import Path
 import hashlib,json,math
 from particle_sliders.engine import PG_SOURCE_PROFILE, PG_VERSION
-PAIRED_CORE='123a1c9f7d37f85d3098b4735a225f8c3a0e6a26'
+PAIRED_CORE='81cd83fc80f8518b1f8a2ea3ee9d93ac8005af28'
+# Fresh paired fits train the joint2 leaderboard winner; the cycle28 profile stays selectable.
+JOINT2='particle-joint2-r16-v1'
 PAIRED='anima-2b-v2'
+PAIRED_PROFILES=(JOINT2,PAIRED)
 PAIRED_PG_VERSION = "0.17.0"
 PAIRED_PG_SOURCE_PROFILE = f"release-{PAIRED_PG_VERSION}"
 PAIRED_INIT='anima-fresh-downQR-sqrt5-bankR2std1-otherKEEP-v1'
+JOINT2_INIT='joint2-fresh-downU-sqrt5-bankR2std1-otherKEEP-v1'
+PAIRED_INITS={JOINT2:JOINT2_INIT,PAIRED:PAIRED_INIT}
 CORE_REVISION='317e0c1c1a234db5d440ab3fad97f50b62e0a04b'
 BACKEND='ripple_native'
 SOURCE_PROFILE='ripple-native5120-NVFP4-STE-continuous-engine-hndl-pg0160-v1'
@@ -19,14 +24,19 @@ DEFAULTS=dict(rank=8,alpha=8.,particles=128,particle_dim=4,response_width=5120,c
 
 def digest(value):return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 def file_hash(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def paired_profile(options):
+    profile = options.get("formulation", options.get("source_profile"))
+    return profile if profile in PAIRED_PROFILES else None
+
 def architecture(options):
-    paired = options.get("formulation", options.get("source_profile")) == PAIRED
-    defaults = dict(DEFAULTS, formulation=PAIRED, rank=16, particles=256) if paired else DEFAULTS
+    paired = paired_profile(options)
+    defaults = dict(DEFAULTS, formulation=paired, rank=16, particles=256) if paired else DEFAULTS
     return {key: options.get(key, value) for key, value in defaults.items()}
 
 def profile_options(options):
-    if architecture(options).get("formulation") == PAIRED:
-        return PAIRED, PAIRED_INIT, PAIRED_PG_VERSION, PAIRED_PG_SOURCE_PROFILE
+    paired = architecture(options).get("formulation")
+    if paired in PAIRED_PROFILES:
+        return paired, PAIRED_INITS[paired], PAIRED_PG_VERSION, PAIRED_PG_SOURCE_PROFILE
     return SOURCE_PROFILE, INITIALIZATION_POLICY, "0.16.0", "release-0.16.0"
 
 def rate_overrides(options):
@@ -44,11 +54,11 @@ def validate_options(options,*,training=False):
     allowed=set(DEFAULTS)|{'formulation','cache_dir','cache_manifest_sha256','device'}
     if training:allowed|={'training_file','teacher_cache','steps','batch','seed','ema_decay','source_profile','initialization_policy','pg_version','pg_source_profile','penalty_input_domain','lr','d_lr_mult','prior_lr_mult'}
     if training:validate_profile(options)
-    if options.get("formulation") not in (None, PAIRED):
+    if options.get("formulation") not in (None, *PAIRED_PROFILES):
         raise ValueError("Unknown native training formulation")
     if set(options)-allowed:raise ValueError('unknown Ripple native option; no projection/precision/backend fallback')
     a=architecture(options)
-    if a!=(dict(DEFAULTS,formulation=PAIRED,rank=16,particles=256) if a.get('formulation')==PAIRED else DEFAULTS) or any(type(a[k])is not int for k in('rank','particles','particle_dim','response_width','chunk_rows')):raise ValueError('native projection, response, chunk and activation geometry must match the selected source profile')
+    if a!=(dict(DEFAULTS,formulation=a['formulation'],rank=16,particles=256) if a.get('formulation') in PAIRED_PROFILES else DEFAULTS) or any(type(a[k])is not int for k in('rank','particles','particle_dim','response_width','chunk_rows')):raise ValueError('native projection, response, chunk and activation geometry must match the selected source profile')
     if options.get('device')not in('cpu','cuda:0','cuda:1'):raise ValueError('explicit single execution device required')
     from .ownership import require_owner
     require_owner(options['device'])
@@ -67,12 +77,12 @@ def validate_installed_core(paired=False):
         from importlib import metadata
         from particle_sliders import anima_v2
         if metadata.version("transformers") != "4.57.6" or metadata.version("particlegan") != PAIRED_PG_VERSION:
-            raise ValueError(f"Ripple Anima V2 requires Transformers 4.57.6 and ParticleGAN {PAIRED_PG_VERSION}")
+            raise ValueError(f"Ripple paired profiles require Transformers 4.57.6 and ParticleGAN {PAIRED_PG_VERSION}")
         root = Path(anima_v2.__file__).parent
         lock = json.loads(Path(__file__).with_name("paired_core.json").read_text())
         if lock["commit"] != PAIRED_CORE or any(file_hash(root / name) != expected
                                                 for name, expected in lock["modules"].items()):
-            raise ValueError("Anima V2 core contents differ from the pinned release")
+            raise ValueError("Paired joint2/cycle28 core contents differ from the pinned release")
         return
 
     from importlib import metadata

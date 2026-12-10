@@ -25,18 +25,29 @@ def targets(model):
 
 class Slider(nn.Module):
     def __init__(self,model,*,device,paired=False):
+        # paired: None/False (HNDL), the joint2 profile (fresh default) or the archived cycle28 profile.
+        from .contracts import JOINT2, PAIRED_PROFILES
+        if paired and paired not in PAIRED_PROFILES:raise ValueError('unknown paired Ripple profile')
         super().__init__();native=targets(model)
         if paired:
-            from particle_sliders.anima_v2 import Cycle28Projection, shared_particles
+            from particle_sliders.anima_v2 import Cycle28Projection
+            from particle_sliders.joint2 import SharedNetProjection, shared_net, shared_particles
             self.particles = shared_particles(device=device)
+            if paired == JOINT2:
+                # One shared mixing net for every branch, owned and saved here once.
+                self.net = shared_net(device=device)
         else:
             builder,identity=verified_builder()
             self.particles=nn.Parameter(torch.randn(128,4,device=device,dtype=torch.float32))
         self.adapters=nn.ModuleDict();self._hosts=[];self.closed=False
         # Construct every graph before mutating any original forward.
         for n,(name,module)in enumerate(native.items()):
-            a = (Cycle28Projection(name, module, self.particles, attach=False) if paired else
-                 HNDLParticleProjection(name,module,self.particles,8,8,builder=builder,identity=identity,attach=False))
+            if paired == JOINT2:
+                a = SharedNetProjection(name, module, self.particles, self.net, attach=False)
+            elif paired:
+                a = Cycle28Projection(name, module, self.particles, attach=False)
+            else:
+                a = HNDLParticleProjection(name,module,self.particles,8,8,builder=builder,identity=identity,attach=False)
             self.adapters[str(n)]=a.float().to(device)
         try:
             for module,a in zip(native.values(),self.adapters.values()):
