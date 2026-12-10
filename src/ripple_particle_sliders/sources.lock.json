@@ -96,7 +96,7 @@
   "product_sources": {
     "__init__.py": "8b19e9592da1ec9e8ff6eecea48ee92d0c30be465e13ab840e879614abbcec27",
     "backend.py": "8215232ef16458b20c95a595b283d54854a000c5893a937a62de7795d9a3a35b",
-    "binding.py": "d18b794b3fc1f729ba37981c4c6fc7fd946da018eccaa607a40ee1d97a3931f4",
+    "binding.py": "499c310f355242f8b7c4ad9e6ff0033faf563cedc2d34ab1569ad4314fd7b74e",
     "compatibility.py": "a4ac4f6e47d3aab93bef4a0f4edb82398289ee148bbc2e8223354ba745bf974c",
     "continuous_profile.py": "124317984bb37a946302e4cb54503521bec5f2e8f571a83cb0c1de5c6de0f223",
     "experimental_nvfp4.py": "8a79ea0c864b70e59db985bc2f1fe5673a6d12e0df2f65758cf21f4013bf25e2",
@@ -114,6 +114,6 @@
     "vendor/configuration_ricursive.py": "002cb3915be9685eb962d617623bec14d45b5d6b5d46e689fac98a3b38cb6cf6",
     "vendor/modeling_ricursive.py": "f83865ef643e273a6c9aecf1575e85c95ad01fd995b1e43c3c7a892765006bb3"
   },
-  "product_sources_index_sha256": "d9ec1fef26f56e56c49485487c376507e498edefb29c18db575ec2c3a1d42f28",
+  "product_sources_index_sha256": "87caff74ab2d639b1e3b81cdaa037dbfa37d87d625c182e1fb2dd35985000503",
   "schema": "ripple-source-lock-v1"
 }

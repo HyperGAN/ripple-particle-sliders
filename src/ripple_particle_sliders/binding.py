@@ -14,12 +14,12 @@ from types import SimpleNamespace
 
 import torch
 from torch import nn
-from particlegan.recipes import DEFAULT_RECIPE
 
 from .fibo_hndl import HNDLParticleProjection, verified_builder
 from particle_sliders.inference import InferenceBackend, InferenceBinding
 from particle_sliders.lifecycle import Binding, SessionConfig
-from particle_sliders.engine import ConditionalParticleGAN, PG_SOURCE_PROFILE, PG_VERSION, engine_options
+from particle_sliders.engine import (ConditionalParticleGAN, DEFAULT_PRESET, PG_SOURCE_PROFILE, PG_VERSION,
+                                     engine_options)
 from particle_sliders.audio import ARLastHiddenResponseAdapter, AudioRow, audio_conditions
 from particle_sliders.response import ResponseBackend, ResponseCapabilities
 
@@ -403,7 +403,7 @@ def prepare(options, *, rows=None):
         game = ConditionalParticleGAN(native, prepared, critic, conditions=conditions,
             particles=native.particles, response_domain='continuous_vector',
             batch_size=options.get('batch', 2), total_steps=options.get('steps', 4),
-            seed=options.get('seed', 7), recipe_overrides=rates, preset=DEFAULT_RECIPE,
+            seed=options.get('seed', 7), recipe_overrides=rates, preset=DEFAULT_PRESET,
             optimizer_dense_profile='recipe', **engine_options(options))
         native_options = {k: options[k] for k in ('fixture', 'seed', 'fixture_width') if k in options}
         spec = INFERENCE.specification(native, model_identity=native.model_identity,

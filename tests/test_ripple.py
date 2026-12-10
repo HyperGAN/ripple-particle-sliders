@@ -7,7 +7,7 @@ import torch
 from ripple_particle_sliders import binding as product
 from ripple_particle_sliders.backend import RippleBackend, text_attention_targets
 from particle_sliders.inference import open_inference
-from particle_sliders.lifecycle import UnsupportedOperation
+from particle_sliders.lifecycle import BackendUnavailable, UnsupportedOperation
 from particle_sliders.response import open_response
 
 ROWS = [dict(neutral_ids=[1, 2], positive_ids=[1, 3]),
@@ -133,7 +133,9 @@ def test_unqualified_options_refuse(key, value, monkeypatch):
     monkeypatch.setattr(product, '_native', lambda *a: pytest.fail('model allocated'))
     options = dict(fixture=True)
     options[key] = value
-    with pytest.raises((ValueError, UnsupportedOperation)):
+    # Core 0.17.0 records any declared source profile; the shared capability
+    # check then refuses a profile that differs from Ripple's, still before loading.
+    with pytest.raises((ValueError, UnsupportedOperation, BackendUnavailable)):
         open_response(product.config(**options), rows=ROWS)
 
 

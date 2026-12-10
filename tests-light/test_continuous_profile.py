@@ -20,8 +20,24 @@ profile = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(profile)
 
 
+def _in_fresh_interpreter(case):
+    """Torch absence is only observable before another test imports it.
+
+    Under a full pytest run, the tests/ modules have already imported Torch, so
+    rerun this exact test alone in a new interpreter and require it to pass there."""
+    if 'torch' not in sys.modules:
+        return False
+    import subprocess
+    run = subprocess.run([sys.executable, '-m', 'unittest',
+                          'test_continuous_profile.' + type(case).__name__ + '.' + case._testMethodName],
+                         cwd=Path(__file__).parent, capture_output=True, text=True)
+    case.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+    return True
+
+
 class DeclarationTests(unittest.TestCase):
     def test_exact_candidate_preserves_geometry_and_pair(self):
+        if _in_fresh_interpreter(self): return
         plan = profile.proposal()
         options = profile.validate_options(plan)
         self.assertEqual(plan['response_shape'], [1,5120])
@@ -121,6 +137,7 @@ class SourceArtifactTests(unittest.TestCase):
         self.assertFalse(result['runtime_admitted'])
 
     def test_exact_snapshot_passes_only_source_checks(self):
+        if _in_fresh_interpreter(self): return
         result = self.audit(self.snapshot)
         self.assertTrue(result['installed_matches_candidate'])
         self.assertEqual(result['status'],'SOURCE_CHECKS_PASS_RUNTIME_PENDING')
@@ -130,6 +147,7 @@ class SourceArtifactTests(unittest.TestCase):
         self.assertNotIn('torch',sys.modules)
 
     def test_resolved_default_fields_match_without_engine_import(self):
+        if _in_fresh_interpreter(self): return
         modules = []
         previous_bytecode = sys.dont_write_bytecode
         sys.dont_write_bytecode = True
