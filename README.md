@@ -1,6 +1,6 @@
 # Ripple particle sliders
 
-The separate native Ripple trainer defaults to the Anima V2 paired recipe on all 320 native attention projections. Its full NVFP4 qualification and frozen-cache requirements are documented with [the native trainer](backends/ripple-native/README.md).
+The separate native Ripple trainer defaults to the `particle-joint2-r16-v1` recipe, the current leaderboard winner, on all 320 native attention projections. Its full NVFP4 qualification and frozen-cache requirements are documented with [the native trainer](backends/ripple-native/README.md).
 
 
 **Calculated memory:** Packed one-block streaming: **10 GiB GPU / 12 GiB host** for batch 2/128-token training; finished text **6 GiB GPU**. This does not require 65B dense weights resident. [Full memory ledger and limits](MEMORY.md). These are planning estimates, not measured peaks.

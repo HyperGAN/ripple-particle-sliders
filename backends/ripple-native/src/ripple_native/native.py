@@ -81,9 +81,9 @@ class NativeResponse(ARLastHiddenResponseAdapter):
         del seed
         with torch.no_grad():return self._response(tuple(ids),scale=strength).detach().clone()
     def metadata(self):
-        from .contracts import SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY,PAIRED,PAIRED_INIT
-        return dict(super().metadata(),source_profile=PAIRED if self.paired else SOURCE_PROFILE,
-            initialization_policy=PAIRED_INIT if self.paired else INITIALIZATION_POLICY,
+        from .contracts import SOURCE_PROFILE,INITIALIZATION_POLICY,WEIGHT_POLICY,PAIRED_INITS
+        return dict(super().metadata(),source_profile=self.paired if self.paired else SOURCE_PROFILE,
+            initialization_policy=PAIRED_INITS[self.paired] if self.paired else INITIALIZATION_POLICY,
             weight_policy=WEIGHT_POLICY,fresh_initialization=self.fresh_initialization,teacher_cache=self.teacher_cache,
             native_full_width=5120,numerical_profile=self.runtime.identity['numerical_profile'])
     def close(self):

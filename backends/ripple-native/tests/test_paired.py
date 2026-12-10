@@ -6,6 +6,7 @@ weights. The qualified model still requires the complete frozen NVFP4 cache.
 """
 from types import SimpleNamespace
 
+import pytest
 import torch
 from torch import nn
 
@@ -33,7 +34,8 @@ class ReducedHost(nn.Module):
         return self.output(value)
 
 
-def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch):
+@pytest.mark.parametrize("profile", [None, "anima-2b-v2"], ids=["joint2-default", "cycle28"])
+def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch, profile):
     def load(_options):
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(21)
@@ -46,12 +48,17 @@ def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch):
     data.write_text('[{"neutral_ids":[1,2],"positive_ids":[2,3]}, {"neutral_ids":[2,3],"positive_ids":[3,4]}]\n')
     local = dict(cache_dir=str(tmp_path), cache_manifest_sha256="1" * 64, device="cpu")
     cfg = factory.config("reduced-paired-ripple", **local, training_file=str(data),
-                         teacher_cache=str(tmp_path / "teachers.pt"), steps=2)
+                         teacher_cache=str(tmp_path / "teachers.pt"), steps=2,
+                         **({} if profile is None else {"source_profile": profile}))
+    expected = profile or "particle-joint2-r16-v1"
     with factory.open_training(cfg) as session:
         native = session.game.backend
         assert len(native.slider.adapters) == 320 and native.network.particles.shape == (256, 4)
         assert session.game.signature["pg_version"] == "0.17.0"
-        assert native.fresh_initialization["formulation"] == "anima-2b-v2"
+        assert native.fresh_initialization["formulation"] == expected
+        assert session.game.signature["formulation"]["formulation"] == expected
+        if profile is None:
+            assert len({id(a.net) for a in native.slider.adapters.values()}) == 1
         session.train(stop_after=1)
         full = session.checkpoint()
         session.train()
