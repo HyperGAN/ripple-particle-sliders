@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib,json,math
 from particle_sliders.engine import PG_SOURCE_PROFILE, PG_VERSION
-PAIRED_CORE='0f72a7fdb1364dacead7807a03224cee807d760d'
+PAIRED_CORE='d19d573645001a4bdffebe933d79911319965d21'
 # Fresh paired fits train the joint2 leaderboard winner; the cycle28 profile stays selectable.
 JOINT2='particle-joint2-r16-v1'
 PAIRED='anima-2b-v2'
@@ -12,7 +12,7 @@ PAIRED_PG_SOURCE_PROFILE = f"release-{PAIRED_PG_VERSION}"
 PAIRED_INIT='anima-fresh-downQR-sqrt5-bankR2std1-otherKEEP-v1'
 JOINT2_INIT='joint2-fresh-downU-sqrt5-bankR2std1-otherKEEP-v1'
 PAIRED_INITS={JOINT2:JOINT2_INIT,PAIRED:PAIRED_INIT}
-CORE_REVISION='0f72a7fdb1364dacead7807a03224cee807d760d'
+CORE_REVISION='d19d573645001a4bdffebe933d79911319965d21'
 BACKEND='ripple_native'
 SOURCE_PROFILE='ripple-native5120-NVFP4-STE-continuous-engine-hndl-pg0160-v1'
 INITIALIZATION_POLICY='ripple-host-RMS-QR-zero-up-bank-R2-std1-v1'
