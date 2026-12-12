@@ -96,7 +96,7 @@ The optional native owner API has separate runtime admission requirements.
 ## Install and inspect
 
 Use Python 3.11–3.14 and PyTorch >=2.13,<3. Fresh training uses the stock
-Unified v17 formulation from ParticleGAN 0.16.0 with weight EMA disabled. Install this local
+Unified v20 formulation from ParticleGAN 0.18.0 with weight EMA disabled. Install this local
 source and its immutable shared core dependency:
 
 ```bash
@@ -161,7 +161,7 @@ See [PROVENANCE.json](PROVENANCE.json) and [publication scope](PUBLICATION.md).
 This is public source, not a full-model training or native qualification release.
 
 
-## Opt-in native ParticleGAN 0.17.0 backend
+## Opt-in native ParticleGAN 0.18.0 backend
 
 The additive [native owner API and how-to](backends/ripple-native/README.md)
 has a separate installation and training profile. For earlier RAW and FULL

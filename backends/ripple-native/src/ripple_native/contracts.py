@@ -2,17 +2,17 @@
 from pathlib import Path
 import hashlib,json,math
 from particle_sliders.engine import PG_SOURCE_PROFILE, PG_VERSION
-PAIRED_CORE='d19d573645001a4bdffebe933d79911319965d21'
+PAIRED_CORE='e61aea24da8bbc427b04c779f0d628afd45303ed'
 # Fresh paired fits train the joint2 leaderboard winner; the cycle28 profile stays selectable.
 JOINT2='particle-joint2-r16-v1'
 PAIRED='anima-2b-v2'
 PAIRED_PROFILES=(JOINT2,PAIRED)
-PAIRED_PG_VERSION = "0.17.0"
+PAIRED_PG_VERSION = "0.18.0"
 PAIRED_PG_SOURCE_PROFILE = f"release-{PAIRED_PG_VERSION}"
 PAIRED_INIT='anima-fresh-downQR-sqrt5-bankR2std1-otherKEEP-v1'
 JOINT2_INIT='joint2-fresh-downU-sqrt5-bankR2std1-otherKEEP-v1'
 PAIRED_INITS={JOINT2:JOINT2_INIT,PAIRED:PAIRED_INIT}
-CORE_REVISION='d19d573645001a4bdffebe933d79911319965d21'
+CORE_REVISION='e61aea24da8bbc427b04c779f0d628afd45303ed'
 BACKEND='ripple_native'
 SOURCE_PROFILE='ripple-native5120-NVFP4-STE-continuous-engine-hndl-pg0160-v1'
 INITIALIZATION_POLICY='ripple-host-RMS-QR-zero-up-bank-R2-std1-v1'
@@ -37,7 +37,7 @@ def profile_options(options):
     paired = architecture(options).get("formulation")
     if paired in PAIRED_PROFILES:
         return paired, PAIRED_INITS[paired], PAIRED_PG_VERSION, PAIRED_PG_SOURCE_PROFILE
-    return SOURCE_PROFILE, INITIALIZATION_POLICY, "0.17.0", "release-0.17.0"
+    return SOURCE_PROFILE, INITIALIZATION_POLICY, "0.18.0", "release-0.18.0"
 
 def rate_overrides(options):
     values={k:options[k]for k in('lr','d_lr_mult','prior_lr_mult')if k in options}
@@ -87,7 +87,7 @@ def validate_installed_core(paired=False):
 
     from importlib import metadata
     lock=json.loads(Path(__file__).with_name('current_core.json').read_text());d=metadata.distribution('particle-sliders-core')
-    if d.version!=lock['version']or lock['commit']!=CORE_REVISION:raise ValueError('exact current core 0.17.0 source required')
+    if d.version!=lock['version']or lock['commit']!=CORE_REVISION:raise ValueError('exact current core 0.18.0 source required')
     for name,sha in lock['checked_api_files'].items():
         source = Path(__file__).with_name(name) if name.startswith('fibo_') else d.locate_file('particle_sliders/'+name)
         if file_hash(source) != sha: raise ValueError('current source differs: ' + name)
