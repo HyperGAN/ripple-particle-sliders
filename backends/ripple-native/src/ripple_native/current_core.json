@@ -2,8 +2,8 @@
   "distribution": "particle-sliders-core",
   "version": "0.18.0",
   "repository": "https://github.com/HyperGAN/particle-sliders",
-  "commit": "e61aea24da8bbc427b04c779f0d628afd45303ed",
-  "reviewed_source_head": "e61aea24da8bbc427b04c779f0d628afd45303ed",
+  "commit": "9700a8efb031fb0f52380578ab9a4ec8e9c1393a",
+  "reviewed_source_head": "9700a8efb031fb0f52380578ab9a4ec8e9c1393a",
   "particlegan": "0.18.0",
   "source_profile": "ripple-native5120-NVFP4-STE-continuous-engine-hndl-pg0160-v1",
   "checked_api_files": {
@@ -14,8 +14,8 @@
     "lifecycle.py": "c1b77a96733e57b40ab9be085bcd043520193b848034075361a95339f5d00fbd",
     "inference.py": "60ba1364f67a69e2a2b055cc4d27678e2f2159d98f45bf95090d3bcdce923ed6",
     "routed_projection.py": "d71e032c1a578e7fdc0494b3d43b982b3b4afdbc4ba859f21f75e2118c347e04",
-    "fibo_hndl.py": "4b5e864fcb76b508074086d0d283fe8d16a2aab175045c00fa2363a4e0a42ff9",
-    "fibo_hndl_010_sources.json": "be319c01e9805aaf8f2cd9cf1d6860a4b7118f80f3e6b0ad9330b751bf7e3547",
+    "fibo_hndl.py": "f3e64d634b6a2aba8cc503ae667e66164d02d931e389598c6d191bf0fd2bef26",
+    "fibo_hndl_010_sources.json": "85ac4369d8758cdb015a1b6828221304e72d73a50f2f89e367d24605fc262f48",
     "fibo_projection.hndl": "b5efac1cfb0c597e5d6e0839af6077ff36dec916901bfa254be78db9f691c086",
     "reference.py": "0c97a61475520cfe7ef52fd7380939b1f875e9e54cdaf774da1d2f914ff9e8e0",
     "_release.py": "db6f43d6417c734500ea4e91ea5e36d1abd3bc9f1767c02474542f214c68595d"
