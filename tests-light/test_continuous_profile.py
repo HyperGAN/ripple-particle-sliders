@@ -161,7 +161,7 @@ class SourceArtifactTests(unittest.TestCase):
                 modules.append(name)
                 spec.loader.exec_module(module)
             released, candidate = [sys.modules[name] for name in modules]
-            self.assertEqual(released.DEFAULT_RECIPE, 'unified_v17')
+            self.assertEqual(released.DEFAULT_RECIPE, 'unified_v20')
             options = dict(batch_size=2,total_steps=4,num_particles=128,z_dim=4,ema_decay=None)
             self.assertEqual(released.get_recipe_fields(**options),
                              candidate.get_recipe_fields(**options))

@@ -68,7 +68,7 @@ def test_official_ripple_hybrid_perinorm_gated_valres_architecture(width):
 def test_default_width32_shared_update():
     with open_response(product.config(fixture=True, steps=2), rows=ROWS) as s:
         assert s.evaluate(strength=0).shape == (1, 32)
-        assert s.game.recipe.critic_formulation == 'unified_v17'
+        assert s.game.recipe.critic_formulation == 'unified_v20'
         assert s.game.recipe.ema_decay == 0.0
         initial = s.game.backend.particles.detach().clone()
         s.train()
@@ -133,7 +133,7 @@ def test_unqualified_options_refuse(key, value, monkeypatch):
     monkeypatch.setattr(product, '_native', lambda *a: pytest.fail('model allocated'))
     options = dict(fixture=True)
     options[key] = value
-    # Core 0.17.0 records any declared source profile; the shared capability
+    # Core 0.18.0 records any declared source profile; the shared capability
     # check then refuses a profile that differs from Ripple's, still before loading.
     with pytest.raises((ValueError, UnsupportedOperation, BackendUnavailable)):
         open_response(product.config(**options), rows=ROWS)

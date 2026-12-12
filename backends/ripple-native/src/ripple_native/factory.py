@@ -68,7 +68,7 @@ def prepare_training(options,*,construction=None):
         if any(p.device!=device or p.dtype!=torch.float32 for p in native.network.parameters()):raise ValueError('all original trainable Parameters FP32 on one explicit PGdevice required')
         game=engine(native,rows,critic,conditions=conditions,particles=native.network.particles,
             response_domain='continuous_vector',total_steps=options.get('steps',32),batch_size=options.get('batch',2),
-            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset="unified_v17",
+            seed=options.get('seed',7),recipe_overrides=rate_overrides(options),preset="unified_v20",
             optimizer_dense_profile='recipe',**engine_options(options))
         spec=INFERENCE.specification(native,model_identity=native.model_identity,protocol=PROTOCOL,
             configuration=dict(architecture=architecture(options),source_profile=options["source_profile"],initialization_policy=options["initialization_policy"],
