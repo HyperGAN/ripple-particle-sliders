@@ -1,1 +1,1 @@
-"""Distinct original-NVFP4/ParticleGAN 0.16.0 native profile; no execution on import."""
+"""Original NVFP4 Ripple backend for ParticleGAN 0.18.0 and Unified v20."""

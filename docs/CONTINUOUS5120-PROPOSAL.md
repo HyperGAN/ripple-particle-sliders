@@ -1,4 +1,6 @@
-# Explicit continuous width-5120 proposal
+# Historical continuous width-5120 proposal
+
+For fresh training on `develop`, use the [ParticleGAN 0.18.0 native backend](../backends/ripple-native/README.md) with `unified_v20`. The audit below checks the original 0.16.0 proposal.
 
 The ParticleGAN 0.16.0 [source proposal](../src/ripple_particle_sliders/profiles/continuous5120.json)
 binds the full native 5120-coordinate response and its continuous penalty
