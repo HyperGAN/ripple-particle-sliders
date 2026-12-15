@@ -133,7 +133,7 @@ def test_unqualified_options_refuse(key, value, monkeypatch):
     monkeypatch.setattr(product, '_native', lambda *a: pytest.fail('model allocated'))
     options = dict(fixture=True)
     options[key] = value
-    # Core 0.18.0 records any declared source profile; the shared capability
+    # Core 0.18.1 records any declared source profile; the shared capability
     # check then refuses a profile that differs from Ripple's, still before loading.
     with pytest.raises((ValueError, UnsupportedOperation, BackendUnavailable)):
         open_response(product.config(**options), rows=ROWS)
