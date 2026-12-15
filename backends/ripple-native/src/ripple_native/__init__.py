@@ -1,1 +1,1 @@
-"""Original NVFP4 Ripple backend for ParticleGAN 0.18.0 and Unified v20."""
+"""Original NVFP4 Ripple backend for ParticleGAN 0.18.1 and Unified v20."""
