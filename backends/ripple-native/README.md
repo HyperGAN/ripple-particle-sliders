@@ -2,7 +2,7 @@
 
 This opt-in subproject exposes the captured `ripple_native` backend for the full original Ripple-65B Preview NVFP4 revision. The root `ripple_particle_sliders` package owns the bounded software fixtures. Use a separate environment: this profile requires Transformers 4.57.6, whereas the historical root package pins a different stack.
 
-Fresh native jobs use the `particle-joint2-r16-v1` recipe, the current leaderboard winner, on all 320 Q/K/V/O projections across 80 blocks. Each projection gets a shared-net rank-16 branch (alpha 8, zero-initialized up) with its own router into one shared 256 × 4 particle cloud, and all branches share one width-384 mixing net. For each matched last-token response, the width-128, spectrally normalized joint2 critic reads the [candidate, target, neutral] triplet and scores `0.5 * (J(c, t, n) - J(t, c, n))`, so the teacher itself scores exactly zero. Set `source_profile="anima-2b-v2"` for the previous cycle28 recipe (branch width 96, paired-form critic). The stock ParticleGAN 0.18.1 game on core 0.18.1 (`9e3a8986`) uses Unified v20, common noise σ = 0.15, response scale 1 and RAW weights. The original 5120-wide response, chunk256 and W4A4 activation identity-STE/BF16 reference GEMM still define the native host.
+Fresh native jobs use the `particle-joint2-r16-v1` recipe, the current leaderboard winner, on all 320 Q/K/V/O projections across 80 blocks. Each projection gets a shared-net rank-16 branch (alpha 8, zero-initialized up) with its own router into one shared 256 × 4 particle cloud, and all branches share one width-384 mixing net. For each matched last-token response, the width-128, spectrally normalized joint2 critic reads the [candidate, target, neutral] triplet and scores `0.5 * (J(c, t, n) - J(t, c, n))`, so the teacher itself scores exactly zero. Set `source_profile="anima-2b-v2"` for the previous cycle28 recipe (branch width 96, paired-form critic). The stock ParticleGAN 0.18.1 game on core 0.18.1 (`0fcc428a`) uses Unified v20, common noise σ = 0.15, response scale 1 and RAW weights. The original 5120-wide response, chunk256 and W4A4 activation identity-STE/BF16 reference GEMM still define the native host.
 
 A reduced CPU software fixture exercises all 320 target attachments, trains for two updates and replays RAW exactly. The fixture uses random FP32 decoder weights and a synthetic 5120-wide readout. Full pretrained NVFP4 training still requires the original authenticated tensor and tokenizer cache. The prior 128 × 4 cohorts and packets have [their original source and dependency pins](https://github.com/HyperGAN/ripple-particle-sliders/tree/75d9397ee507a63534225f3ec365cd225891c899).
 
@@ -52,6 +52,8 @@ Resolve fresh versus restore before opening. Keep the exact configuration, paths
 from pathlib import Path
 from ripple_native import factory
 from ripple_native.ownership import admitted
+from ripple_native_public.delivery import TRAINING
+from particle_sliders.execution.session_worker import export_policy, save_checkpoint, deliver
 
 teacher_path = Path(completed_teacher_cache).absolute()
 if not teacher_path.is_file():
@@ -67,16 +69,19 @@ cfg = factory.config(
     lr=.012, d_lr_mult=1.5, prior_lr_mult=2.5,
 )
 
-# resume_FULL is None for a genuinely new cohort, otherwise its exact typed
-# whole-game FULL packet/path. Never substitute a RAW artifact here.
+# resume_FULL is None for a new fit, otherwise the previous training.pt path.
+output = Path(new_candidate_directory)
+output.mkdir(parents=True, exist_ok=False)
+policy = export_policy(None, resume_FULL)
 with admitted(owner):
-    with factory.open_training(cfg, resume=resume_FULL) as session:
+    with TRAINING.open_training(cfg, resume=resume_FULL) as session:
         session.train(stop_after=stop_after)  # e.g. 32 within the fixed horizon128
-        FULL = session.checkpoint(new_full_path)
-        RAW = session.export_inference(new_raw_path, selection="raw")
+        checkpoint = save_checkpoint(session, output / "training.pt", policy, marker=output / "checkpoint.json")
+        RAW = deliver(session, output, checkpoint, selection="raw", export_format="v2",
+                      extra_files=("training.pt", "checkpoint.json"))
 ```
 
-`checkpoint()` returns the typed whole-game packet: game/critic/particles, optimizers and scalar statistics, RNG, recipe/config, cache and initialization identity. Resume it through the same factory/config and continue only genuinely missing updates. `export_inference()` returns the distinct native-only RAW artifact; it reconstructs no game, critic, teacher rows or initializer. Keep new destinations and durable call/commit accounting in the owning runner. The code above retains G012 as a declared starting recipe. The completed one-garden RAW32 comparison, exact measured recipes and any tie are recorded in [LEARNING-RATES.md](LEARNING-RATES.md); no product default is changed.
+Fresh delivery fits the paired up projections on training rows and writes the native-only `adapter-v2.pt`, its `.export-v2.json` receipt and a manifest. An identity decision retains the original projections. Use the delivered file for generation and strength comparisons. The whole-game `training.pt` contains the unmodified optimizer and generator state. Resume with the same configuration and its adjacent `checkpoint.json`. Older unmarked FULLs retain their original raw delivery behavior. The completed one-garden RAW32 comparison remains in [LEARNING-RATES.md](LEARNING-RATES.md).
 
 ## RAW finished-text inference
 
