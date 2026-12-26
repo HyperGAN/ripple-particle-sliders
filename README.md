@@ -96,7 +96,7 @@ The optional native owner API has separate runtime admission requirements.
 ## Install and inspect
 
 Use Python 3.11–3.14 and PyTorch >=2.13,<3. Fresh training uses the stock
-Unified v17 formulation from ParticleGAN 0.16.0 with weight EMA disabled. Install this local
+Unified v20 formulation from ParticleGAN 0.18.1 with weight EMA disabled. Install this local
 source and its immutable shared core dependency:
 
 ```bash
@@ -120,6 +120,8 @@ a model, download weights, infer hardware support, or grant scheduler admission.
 ```python
 from particle_sliders.response import open_response
 from particle_sliders.inference import open_inference
+from particle_sliders.execution.session_worker import deliver_native, save_checkpoint
+from particle_sliders.export_v2 import EXPORT_V2
 from ripple_particle_sliders.binding import config
 
 rows = [
@@ -128,18 +130,20 @@ rows = [
 ]
 with open_response(config(fixture=True, fixture_width=16, steps=4), rows=rows) as run:
     run.train(stop_after=2)
-    run.checkpoint("resume.pt")
+    save_checkpoint(run, "resume.pt", EXPORT_V2)
     run.train()
-    artifact = run.export_inference(selection="raw")
-    expected = run.evaluate(strength=1)
+    save_checkpoint(run, "training.pt", EXPORT_V2)
+    artifact = "adapter.pt"
+    deliver_native(run, artifact, checkpoint="training.pt", policy=EXPORT_V2)
 with open_inference(artifact, operation="response") as probe:
     result = probe.response(ids=[1, 2], strength=1)
 ```
 
 Token IDs here are synthetic fixture inputs, not tokenized coding instructions.
 Strength zero follows the frozen architecture exactly; signed strengths use the
-same shared routed particle bank. Raw/EMA inference export and full resumable
-checkpoints belong to the shared core. This response backend returns a final-token
+same shared routed particle bank. Keep the delivered adapter with its
+`.export-v2.json` receipt and the FULL with its `.export-policy.json` record.
+This response backend returns a final-token
 hidden vector, not generated text or an image.
 
 ## Formulation and ownership
@@ -161,7 +165,7 @@ See [PROVENANCE.json](PROVENANCE.json) and [publication scope](PUBLICATION.md).
 This is public source, not a full-model training or native qualification release.
 
 
-## Opt-in native ParticleGAN 0.17.0 backend
+## Opt-in native ParticleGAN 0.18.1 backend
 
 The additive [native owner API and how-to](backends/ripple-native/README.md)
 has a separate installation and training profile. For earlier RAW and FULL

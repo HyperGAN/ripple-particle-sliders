@@ -51,10 +51,14 @@ def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch, 
                          teacher_cache=str(tmp_path / "teachers.pt"), steps=2,
                          **({} if profile is None else {"source_profile": profile}))
     expected = profile or "particle-joint2-r16-v1"
-    with factory.open_training(cfg) as session:
+    from particle_sliders.response import response_backend
+    from particle_sliders.execution.session_worker import deliver, export_policy, save_checkpoint
+    from particle_sliders.export_v2 import verify_receipt
+
+    with response_backend(cfg.backend).open_training(cfg) as session:
         native = session.game.backend
         assert len(native.slider.adapters) == 320 and native.network.particles.shape == (256, 4)
-        assert session.game.signature["pg_version"] == "0.17.0"
+        assert session.game.signature["pg_version"] == "0.18.1"
         assert native.fresh_initialization["formulation"] == expected
         assert session.game.signature["formulation"]["formulation"] == expected
         if profile is None:
@@ -66,9 +70,23 @@ def test_reduced_native_targets_stock_updates_and_replay(tmp_path, monkeypatch, 
         off = native.response(ids=[1, 2], strength=0.)
         assert torch.isfinite(trained).all() and not torch.equal(trained, off)
         raw = session.export_inference(selection="raw")
+        if profile is None:
+            output = tmp_path / "delivered"
+            output.mkdir()
+            marker = save_checkpoint(session, output / "training.pt", export_policy(None, None),
+                                     marker=output / "checkpoint.json")
+            delivered = deliver(session, output, marker, selection="raw", export_format="v2",
+                                extra_files=("training.pt", "checkpoint.json"))
+            assert export_policy(None, output / "training.pt") == marker["export_policy"]
+            assert verify_receipt(delivered)["training_sha256"] == marker["sha256"]
+            assert torch.equal(native.response(ids=[1, 2]), trained)
     with factory.open_training(cfg, resume=full) as resumed:
         resumed.train()
         assert torch.equal(trained, resumed.game.backend.response(ids=[1, 2], strength=1.))
     with open_inference(raw, backend=factory.INFERENCE, options=local, operation="response") as restored:
         assert torch.equal(restored.response(ids=[1, 2]), trained)
         assert torch.equal(restored.response(ids=[1, 2], strength=0.), off)
+    if profile is None:
+        with open_inference(delivered, backend=factory.INFERENCE, options=local, operation="response") as restored:
+            assert torch.equal(restored.response(ids=[1, 2], strength=0.), off)
+            assert not torch.equal(restored.response(ids=[1, 2]), off)
